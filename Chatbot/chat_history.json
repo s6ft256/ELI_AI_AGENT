@@ -1,0 +1,45 @@
+{
+  "session_danjz89rv_1776146142641": {
+    "created_at": "2026-04-14T09:56:01.755629",
+    "messages": [
+      {
+        "timestamp": "2026-04-14T09:56:01.755629",
+        "user": "hello",
+        "assistant": "Hey there! *adjusts glasses* How's it going? \ud83d\ude0a"
+      }
+    ],
+    "last_updated": "2026-04-14T09:56:01.755629"
+  },
+  "session_tucf4wywx_1776146273089": {
+    "created_at": "2026-04-14T09:58:21.612376",
+    "messages": [
+      {
+        "timestamp": "2026-04-14T09:58:21.612376",
+        "user": "how are you today?",
+        "assistant": "Hello there! *adjusts glasses* I'm feeling great today, thanks for asking! *nod* It's always a pleasure to chat with you. How about you? How's your day going? \ud83d\ude0a"
+      },
+      {
+        "timestamp": "2026-04-14T09:58:52.745876",
+        "user": "Help me understand better",
+        "assistant": "Of course, I'm here to help! Can you tell me more about what you'd like to understand? Maybe I can provide some examples or explanations to help you out? \ud83e\udd14"
+      },
+      {
+        "timestamp": "2026-04-14T09:59:35.009140",
+        "user": "explain quantum computing",
+        "assistant": "Quantum computing is a fascinating field that uses the principles of quantum mechanics to perform calculations and operations on data. In contrast to classical computing, which uses bits that can only be in one of two states (0 or 1), quantum computing uses quantum bits, or qubits, that can exist in multiple states simultaneously. This allows for much faster processing times and the ability to solve certain problems that classical computers can't. Would you like me to explain it in more detail? \ud83d\udca1"
+      }
+    ],
+    "last_updated": "2026-04-14T09:59:35.009140"
+  },
+  "session_nfxo0uer6_1776146792018": {
+    "created_at": "2026-04-14T10:06:55.763699",
+    "messages": [
+      {
+        "timestamp": "2026-04-14T10:06:55.763699",
+        "user": "Help me with something",
+        "assistant": "Of course, I'd be happy to help! Can you please provide more context or details about what you need help with? It could be related to work, personal life, or anything else you'd like to discuss. I'm here to listen and provide assistance in any way I can."
+      }
+    ],
+    "last_updated": "2026-04-14T10:06:55.763699"
+  }
+}

@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eli Chatbot - Your AI Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+        .slide-in {
+            animation: slideIn 0.3s ease-out forwards;
+        }
+        .typing-indicator {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 12px;
+            background: #f3f4f6;
+            border-radius: 12px;
+        }
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #6b7280;
+            margin: 0 2px;
+            animation: typing 1.4s infinite;
+        }
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-6px); opacity: 1; }
+        }
+        .scrollbar-thin::-webkit-scrollbar {
+            width: 6px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 h-screen overflow-hidden">
+    <div class="container mx-auto px-4 py-6 max-w-6xl h-full">
+        <div class="flex gap-6 h-full">
+            <!-- Chat History Sidebar -->
+            <aside id="history-sidebar" class="hidden w-80 flex-shrink-0">
+                <div class="bg-white rounded-2xl shadow-xl overflow-hidden h-full">
+                    <div class="p-4 border-b border-gray-200 bg-gradient-to-r from-blue-500 to-indigo-600">
+                        <h2 class="text-white font-semibold flex items-center gap-2">
+                            <i class="fas fa-history"></i>
+                            Chat History
+                        </h2>
+                    </div>
+                    <div id="chat-history-list" class="overflow-y-auto h-[calc(100%-4rem)] p-2 space-y-1">
+                        <!-- History items will be loaded here -->
+                        <div class="text-center text-gray-400 py-8 text-sm">
+                            <i class="fas fa-comments mb-2 text-2xl"></i>
+                            <p>No conversations yet</p>
+                        </div>
+                    </div>
+                    <div class="p-3 border-t border-gray-200 bg-gray-50">
+                        <button id="new-chat-btn" class="w-full py-2 px-4 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors flex items-center justify-center gap-2 text-sm font-medium">
+                            <i class="fas fa-plus"></i>
+                            New Chat
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <div id="mobile-backdrop" class="hidden fixed inset-0 bg-black/40 z-40"></div>
+
+            <!-- Main Chat Area -->
+            <div class="flex-1 h-full">
+                <!-- Header -->
+                <header class="mb-6">
+                    <div class="flex items-center justify-between md:justify-center">
+                        <div class="md:hidden">
+                            <button id="mobile-history-btn" class="p-2 text-gray-600 hover:text-blue-600 transition-colors">
+                                <i class="fas fa-history text-xl"></i>
+                            </button>
+                        </div>
+                        <div class="text-center flex-1">
+                            <div class="inline-flex items-center justify-center w-14 h-14 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full mb-3 shadow-lg">
+                                <i class="fas fa-user-circle text-white text-2xl"></i>
+                            </div>
+                            <h1 class="text-3xl font-bold text-gray-800 mb-1">Eli</h1>
+                            <p class="text-gray-600 text-sm">Here to chat, help, and listen</p>
+                        </div>
+                        <div class="md:hidden w-10"></div>
+                    </div>
+                    <div class="text-center">
+                        <div id="server-status" class="hidden mt-3 inline-flex items-center px-3 py-1 rounded-full text-xs font-medium">
+                            <i class="fas fa-circle text-xs mr-2"></i>
+                            <span id="status-text">Checking...</span>
+                        </div>
+                        <button id="desktop-history-btn" class="hidden md:inline-flex ml-2 items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-white/70 hover:bg-white text-gray-700 border border-gray-200 transition-colors">
+                            <i class="fas fa-history"></i>
+                            History
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Chat Container -->
+        <main class="bg-white rounded-2xl shadow-xl overflow-hidden h-[calc(100%-7.5rem)] flex flex-col">
+            <div class="flex-1 overflow-y-auto p-6 scrollbar-thin" id="chat-container">
+                <div class="space-y-6" id="messages">
+                    <!-- Welcome Message -->
+                    <div class="flex items-start space-x-3 fade-in">
+                        <div class="flex-shrink-0 w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center shadow-md">
+                            <span class="text-white font-semibold text-sm">E</span>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex flex-col">
+                                <span class="text-xs font-medium text-gray-600 mb-1">Eli</span>
+                                <div class="bg-white border border-gray-200 rounded-2xl rounded-tl-none p-4 max-w-sm shadow-sm hover:shadow-md transition-shadow duration-200">
+                                    <p class="text-gray-800 leading-relaxed">Hi</p>
+                                </div>
+                                <span class="text-xs text-gray-400 mt-1 ml-1">now</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Smart Suggestions -->
+            <div id="suggestions-area" class="border-t border-gray-100 px-6 py-3 bg-gray-50">
+                <p class="text-xs text-gray-500 mb-2">Quick replies:</p>
+                <div id="suggestions-chips" class="flex flex-wrap gap-2">
+                    <!-- Suggestions will be added here dynamically -->
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="border-t border-gray-200 p-4 bg-gray-50">
+                <form id="chat-form" class="flex items-center space-x-3">
+                    <div class="flex-1 relative">
+                        <input 
+                            type="text" 
+                            id="message-input" 
+                            placeholder="Say something..." 
+                            class="w-full px-5 py-3 pr-12 bg-white border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-400 text-gray-700"
+                            autocomplete="off"
+                        >
+                        <button 
+                            type="button" 
+                            id="clear-btn"
+                            class="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                            title="Clear chat"
+                        >
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                    <button 
+                        type="submit" 
+                        id="send-btn"
+                        class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white p-3 rounded-full hover:from-blue-600 hover:to-indigo-700 transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="hidden text-center mt-6 text-gray-500 text-sm">
+            <p>Made with care</p>
+        </footer>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ChatBot {
+            constructor() {
+                this.messages = [];
+                this.context = "You are Eli, a friendly and helpful AI assistant. You have a warm, conversational tone and provide thoughtful, personalized responses.";
+                this.sessionId = this.generateSessionId();
+                this.isTyping = false;
+                this.init();
+            }
+
+            generateSessionId() {
+                return 'session_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
+            }
+
+            init() {
+                this.chatForm = document.getElementById('chat-form');
+                this.messageInput = document.getElementById('message-input');
+                this.messagesContainer = document.getElementById('messages');
+                this.sendBtn = document.getElementById('send-btn');
+                this.clearBtn = document.getElementById('clear-btn');
+                this.serverStatus = document.getElementById('server-status');
+                this.statusText = document.getElementById('status-text');
+                this.newChatBtn = document.getElementById('new-chat-btn');
+                this.historyList = document.getElementById('chat-history-list');
+                this.mobileHistoryBtn = document.getElementById('mobile-history-btn');
+                this.desktopHistoryBtn = document.getElementById('desktop-history-btn');
+                this.sidebar = document.getElementById('history-sidebar');
+                this.mobileBackdrop = document.getElementById('mobile-backdrop');
+
+                this.chatForm.addEventListener('submit', (e) => this.handleSubmit(e));
+                this.clearBtn.addEventListener('click', () => this.clearChat());
+                this.newChatBtn.addEventListener('click', () => this.startNewChat());
+                
+                if (this.mobileHistoryBtn) {
+                    this.mobileHistoryBtn.addEventListener('click', () => {
+                        this.toggleMobileSidebar();
+                    });
+                }
+
+                if (this.desktopHistoryBtn) {
+                    this.desktopHistoryBtn.addEventListener('click', () => {
+                        this.toggleMobileSidebar();
+                    });
+                }
+
+                if (this.mobileBackdrop) {
+                    this.mobileBackdrop.addEventListener('click', () => this.closeMobileSidebar());
+                }
+
+                this.messageInput.addEventListener('input', () => {
+                    // Keep suggestions visible; no action needed.
+                });
+
+                this.messageInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.handleSubmit(e);
+                    }
+                });
+
+                this.checkServerHealth();
+                this.loadChatHistory();
+                this.showSuggestions(this.getDefaultSuggestions());
+                setInterval(() => this.checkServerHealth(), 30000);
+                // Refresh history every 10 seconds
+                setInterval(() => this.loadChatHistory(), 10000);
+            }
+
+            toggleMobileSidebar() {
+                if (!this.sidebar || !this.mobileBackdrop) return;
+
+                const isHidden = this.sidebar.classList.contains('hidden');
+                if (isHidden) {
+                    this.sidebar.classList.remove('hidden');
+                    this.sidebar.classList.add('fixed', 'inset-y-0', 'left-0', 'z-50', 'w-[22rem]');
+                    this.mobileBackdrop.classList.remove('hidden');
+                } else {
+                    this.closeMobileSidebar();
+                }
+            }
+
+            closeMobileSidebar() {
+                if (!this.sidebar || !this.mobileBackdrop) return;
+                this.sidebar.classList.add('hidden');
+                this.sidebar.classList.remove('fixed', 'inset-y-0', 'left-0', 'z-50', 'w-[22rem]');
+                this.mobileBackdrop.classList.add('hidden');
+            }
+
+            getDefaultSuggestions() {
+                return [
+                    "Tell me more",
+                    "Help me with something",
+                    "Give me an example",
+                    "What's a good next step?"
+                ];
+            }
+
+            async loadChatHistory() {
+                try {
+                    const response = await fetch('/api/history/sessions');
+                    const data = await response.json();
+                    
+                    if (data && data.length > 0) {
+                        this.renderChatHistory(data);
+                    }
+                } catch (error) {
+                    console.log('Could not load chat history');
+                }
+            }
+
+            renderChatHistory(sessions) {
+                this.historyList.innerHTML = '';
+                
+                sessions.forEach(session => {
+                    const item = document.createElement('div');
+                    const isActive = session.session_id === this.sessionId;
+                    
+                    item.className = `p-3 rounded-lg cursor-pointer transition-colors ${isActive ? 'bg-blue-50 border border-blue-200' : 'hover:bg-gray-50 border border-transparent'}`;
+                    item.innerHTML = `
+                        <div class="flex items-start gap-2">
+                            <i class="fas fa-comment-alt text-gray-400 mt-1 text-xs"></i>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm text-gray-700 truncate">${this.escapeHtml(session.preview)}</p>
+                                <p class="text-xs text-gray-400 mt-1">${this.formatDate(session.last_updated)} • ${session.message_count} messages</p>
+                            </div>
+                        </div>
+                    `;
+                    
+                    item.addEventListener('click', () => this.loadSession(session.session_id));
+                    this.historyList.appendChild(item);
+                });
+            }
+
+            async loadSession(sessionId) {
+                try {
+                    const response = await fetch(`/api/history?session_id=${sessionId}`);
+                    const data = await response.json();
+                    
+                    if (data.messages && data.messages.length > 0) {
+                        this.sessionId = sessionId;
+                        this.messagesContainer.innerHTML = '';
+                        this.context = "You are Eli, a friendly and helpful AI assistant. You have a warm, conversational tone and provide thoughtful, personalized responses.";
+                        
+                        // Rebuild context and display messages
+                        data.messages.forEach(msg => {
+                            this.addMessage(msg.user, 'user');
+                            this.addMessage(msg.assistant, 'bot');
+                            this.context += `\nUser: ${msg.user}\nEli: ${msg.assistant}`;
+                        });
+                        
+                        this.scrollToBottom();
+                    }
+                } catch (error) {
+                    console.error('Failed to load session:', error);
+                }
+            }
+
+            startNewChat() {
+                this.sessionId = this.generateSessionId();
+                this.messagesContainer.innerHTML = `
+                    <div class="flex items-start space-x-3 fade-in">
+                        <div class="flex-shrink-0 w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center shadow-md">
+                            <span class="text-white font-semibold text-sm">E</span>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex flex-col">
+                                <span class="text-xs font-medium text-gray-600 mb-1">Eli</span>
+                                <div class="bg-white border border-gray-200 rounded-2xl rounded-tl-none p-4 max-w-sm shadow-sm hover:shadow-md transition-shadow duration-200">
+                                    <p class="text-gray-800 leading-relaxed">New chat started! I'm ready when you are. What would you like to talk about?</p>
+                                </div>
+                                <span class="text-xs text-gray-400 mt-1 ml-1">now</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                this.context = "You are Eli, a friendly and helpful AI assistant. You have a warm, conversational tone and provide thoughtful, personalized responses.";
+                this.hideSuggestions();
+                this.loadChatHistory();
+                this.scrollToBottom();
+            }
+
+            formatDate(isoString) {
+                if (!isoString) return 'Unknown';
+                const date = new Date(isoString);
+                const now = new Date();
+                const diff = now - date;
+                
+                // Less than 1 hour
+                if (diff < 3600000) {
+                    const mins = Math.floor(diff / 60000);
+                    return mins < 1 ? 'Just now' : `${mins}m ago`;
+                }
+                // Less than 24 hours
+                if (diff < 86400000) {
+                    return `${Math.floor(diff / 3600000)}h ago`;
+                }
+                // Less than 7 days
+                if (diff < 604800000) {
+                    return `${Math.floor(diff / 86400000)}d ago`;
+                }
+                
+                return date.toLocaleDateString();
+            }
+
+            async checkServerHealth() {
+                try {
+                    const response = await fetch('/api/health');
+                    const data = await response.json();
+                    
+                    if (data.status === 'ok') {
+                        this.serverStatus.className = 'mt-4 inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800';
+                        this.statusText.textContent = 'Server Online';
+                    } else {
+                        this.serverStatus.className = 'mt-4 inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800';
+                        this.statusText.textContent = 'Server Offline';
+                    }
+                } catch (error) {
+                    this.serverStatus.className = 'mt-4 inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800';
+                    this.statusText.textContent = 'Server Unreachable';
+                }
+            }
+
+            async handleSubmit(e) {
+                e.preventDefault();
+                
+                const message = this.messageInput.value.trim();
+                if (!message || this.isTyping) return;
+
+                await this.sendMessage(message);
+            }
+
+            async sendMessage(message) {
+                if (!message || this.isTyping) return;
+
+                this.addMessage(message, 'user');
+                this.messageInput.value = '';
+
+                // Small delay before showing typing indicator (natural thinking time)
+                await new Promise(resolve => setTimeout(resolve, 400));
+                this.setTypingState(true);
+
+                try {
+                    const response = await fetch('/api/chat', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            message: message,
+                            context: this.context,
+                            session_id: this.sessionId
+                        })
+                    });
+
+                    const data = await response.json();
+                    
+                    if (response.ok) {
+                        this.context = data.context;
+                        this.addMessage(data.response, 'bot');
+                        
+                        // Display suggestions
+                        if (data.suggestions && data.suggestions.length > 0) {
+                            this.showSuggestions(data.suggestions);
+                        } else {
+                            this.showSuggestions(this.getDefaultSuggestions());
+                        }
+                        
+                        // Refresh chat history
+                        this.loadChatHistory();
+                    } else {
+                        this.addMessage("Hmm, I'm having a bit of trouble right now. Mind trying that again?", 'bot');
+                        this.showSuggestions(this.getDefaultSuggestions());
+                    }
+                } catch (error) {
+                    this.addMessage("Oops! I can't seem to connect right now. Could you check if everything's running on your end?", 'bot');
+                    this.showSuggestions(this.getDefaultSuggestions());
+                } finally {
+                    this.setTypingState(false);
+                }
+            }
+
+            showSuggestions(suggestions) {
+                const suggestionsArea = document.getElementById('suggestions-area');
+                const suggestionsChips = document.getElementById('suggestions-chips');
+                
+                suggestionsChips.innerHTML = '';
+                
+                suggestions.forEach(suggestion => {
+                    const chip = document.createElement('button');
+                    chip.className = 'px-3 py-1.5 bg-white border border-blue-200 text-blue-600 text-sm rounded-full hover:bg-blue-50 hover:border-blue-300 transition-colors duration-200';
+                    chip.textContent = suggestion;
+                    chip.addEventListener('click', () => {
+                        this.sendMessage(suggestion);
+                    });
+                    suggestionsChips.appendChild(chip);
+                });
+                
+                suggestionsArea.classList.remove('hidden');
+                this.scrollToBottom();
+            }
+
+            hideSuggestions() {
+                const suggestionsArea = document.getElementById('suggestions-area');
+                suggestionsArea.classList.add('hidden');
+            }
+
+            addMessage(text, sender) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `flex items-start space-x-3 fade-in ${sender === 'user' ? 'justify-end' : ''}`;
+                
+                const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const timeAgo = this.getTimeAgo();
+                
+                if (sender === 'user') {
+                    messageDiv.innerHTML = `
+                        <div class="flex-1 text-right">
+                            <div class="flex flex-col items-end">
+                                <span class="text-xs font-medium text-gray-500 mb-1">You</span>
+                                <div class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-2xl rounded-tr-none p-4 max-w-sm inline-block shadow-md">
+                                    <p class="leading-relaxed">${this.escapeHtml(text)}</p>
+                                </div>
+                                <span class="text-xs text-gray-400 mt-1 mr-1">${timeAgo}</span>
+                            </div>
+                        </div>
+                        <div class="flex-shrink-0 w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center shadow-sm">
+                            <span class="text-gray-600 font-semibold text-sm">Y</span>
+                        </div>
+                    `;
+                } else {
+                    messageDiv.innerHTML = `
+                        <div class="flex-shrink-0 w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center shadow-md">
+                            <span class="text-white font-semibold text-sm">E</span>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex flex-col">
+                                <span class="text-xs font-medium text-gray-600 mb-1">Eli</span>
+                                <div class="bg-white border border-gray-200 rounded-2xl rounded-tl-none p-4 max-w-sm shadow-sm hover:shadow-md transition-shadow duration-200">
+                                    <p class="text-gray-800 leading-relaxed">${this.escapeHtml(text)}</p>
+                                </div>
+                                <span class="text-xs text-gray-400 mt-1 ml-1">${timeAgo}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                this.messagesContainer.appendChild(messageDiv);
+                this.scrollToBottom();
+            }
+
+            getTimeAgo() {
+                const now = new Date();
+                return 'now';
+            }
+
+            setTypingState(isTyping) {
+                this.isTyping = isTyping;
+                this.sendBtn.disabled = isTyping;
+                this.messageInput.disabled = isTyping;
+                
+                if (isTyping) {
+                    const typingDiv = document.createElement('div');
+                    typingDiv.className = 'flex items-start space-x-3 fade-in';
+                    typingDiv.id = 'typing-indicator';
+                    typingDiv.innerHTML = `
+                        <div class="flex-shrink-0 w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center shadow-md">
+                            <span class="text-white font-semibold text-sm">E</span>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex flex-col">
+                                <span class="text-xs font-medium text-gray-600 mb-1">Eli is typing...</span>
+                                <div class="typing-indicator bg-white border border-gray-200 shadow-sm">
+                                    <span></span>
+                                    <span></span>
+                                    <span></span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    this.messagesContainer.appendChild(typingDiv);
+                    this.scrollToBottom();
+                } else {
+                    const typingIndicator = document.getElementById('typing-indicator');
+                    if (typingIndicator) {
+                        typingIndicator.remove();
+                    }
+                }
+            }
+
+            clearChat() {
+                if (confirm('Start a fresh conversation?')) {
+                    this.startNewChat();
+                }
+            }
+
+            scrollToBottom() {
+                const chatContainer = document.getElementById('chat-container');
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+
+        // Initialize the chatbot when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new ChatBot();
+        });
+    </script>
+</body>
+</html>
